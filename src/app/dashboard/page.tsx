@@ -17,16 +17,9 @@ import {
 } from "recharts";
 import AppShell from "@/components/AppShell";
 import { Card, Skeleton, Badge } from "@/components/ui";
-import { api, riskColor, riskLabel } from "@/lib/api";
-
-interface Stats {
-  totals: { activeCases: number; totalCases: number; evidenceUploaded: number; reportsGenerated: number; highRisk: number; entities: number };
-  evidenceTypes: { name: string; value: number }[];
-  entityTypes: { name: string; value: number }[];
-  riskBuckets: { name: string; value: number }[];
-  activity: { day: string; cases: number; evidence: number }[];
-  recentCases: { id: number; name: string; status: string; priority: string; riskScore: number; createdAt: string }[];
-}
+import { riskColor, riskLabel } from "@/lib/api";
+import { getDashboardStats } from "@/lib/storage";
+import type { DashboardStats as Stats } from "@/lib/types";
 
 const PIE_COLORS = ["#4f7cff", "#22d3ee", "#a78bfa", "#f472b6", "#34d399", "#fbbf24"];
 
@@ -35,7 +28,11 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api<Stats>("/api/stats").then(setStats).finally(() => setLoading(false));
+    const timer = window.setTimeout(() => {
+      setStats(getDashboardStats());
+      setLoading(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return (

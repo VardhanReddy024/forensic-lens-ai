@@ -6,21 +6,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, FolderKanban, X, Search, FileStack } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { Skeleton, Badge, EmptyState } from "@/components/ui";
-import { api, riskColor, riskLabel } from "@/lib/api";
+import { riskColor, riskLabel } from "@/lib/api";
+import { createCase, getCases } from "@/lib/storage";
 import { Spinner } from "@/components/ui";
-
-interface CaseRow {
-  id: number;
-  name: string;
-  description: string;
-  officerName: string;
-  priority: string;
-  status: string;
-  riskScore: number;
-  hasReport: boolean;
-  evidenceCount: number;
-  createdAt: string;
-}
+import type { CaseRow } from "@/lib/types";
 
 const PRIORITY_COLORS: Record<string, string> = { Low: "#22c55e", Medium: "#eab308", High: "#f97316", Critical: "#ef4444" };
 const STATUS_COLORS: Record<string, string> = { Open: "#4f7cff", Analyzed: "#22d3ee", "High Risk": "#ef4444", Closed: "#93a0c8" };
@@ -34,9 +23,14 @@ function CasesInner() {
   const [query, setQuery] = useState("");
 
   function load() {
-    api<{ cases: CaseRow[] }>("/api/cases").then((d) => setCases(d.cases)).finally(() => setLoading(false));
+    const nextCases = getCases();
+    setCases(nextCases);
+    setLoading(false);
   }
-  useEffect(load, []);
+  useEffect(() => {
+    const timer = window.setTimeout(load, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const filtered = cases.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()) || c.officerName.toLowerCase().includes(query.toLowerCase()));
 
@@ -120,8 +114,8 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
     setLoading(true);
     setError("");
     try {
-      const d = await api<{ case: { id: number } }>("/api/cases", { method: "POST", body: JSON.stringify(form) });
-      onCreated(d.case.id);
+      const created = createCase(form);
+      onCreated(created.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create case");
       setLoading(false);

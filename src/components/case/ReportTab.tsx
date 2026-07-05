@@ -1,6 +1,6 @@
 "use client";
 import { FileText, Download, ShieldAlert, ListChecks, Fingerprint, Clock } from "lucide-react";
-import type { CaseData } from "@/app/cases/[id]/page";
+import type { CaseData } from "@/lib/types";
 import { Card, EmptyState } from "@/components/ui";
 import { riskColor, riskLabel } from "@/lib/api";
 

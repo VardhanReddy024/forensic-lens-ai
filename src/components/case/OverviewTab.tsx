@@ -1,7 +1,6 @@
 "use client";
 import { Brain, Upload, ShieldAlert, Target, Gauge, FileStack, Fingerprint } from "lucide-react";
-import type { CaseData } from "@/app/cases/[id]/page";
-import type { Evidence } from "@/db/schema";
+import type { CaseData, Evidence } from "@/lib/types";
 import { Card } from "@/components/ui";
 import { riskColor } from "@/lib/api";
 

@@ -9,19 +9,16 @@ import {
   ScanSearch,
   LogOut,
   Menu,
+  Settings,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { getCurrentUser, logout } from "@/lib/storage";
+import type { User } from "@/lib/types";
 import { Spinner } from "./ui";
-
-interface User {
-  id: number;
-  name: string;
-  email: string;
-}
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/cases", label: "Investigations", icon: FolderKanban },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -32,17 +29,17 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    api<{ user: User | null }>("/api/auth/me")
-      .then((d) => {
-        if (!d.user) router.replace("/login");
-        else setUser(d.user);
-      })
-      .catch(() => router.replace("/login"))
-      .finally(() => setLoading(false));
+    const timer = window.setTimeout(() => {
+      const current = getCurrentUser();
+      if (!current) router.replace("/login");
+      else setUser(current);
+      setLoading(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [router]);
 
-  async function logout() {
-    await api("/api/auth/logout", { method: "POST" });
+  function signOut() {
+    logout();
     router.replace("/login");
   }
 
@@ -94,7 +91,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <button
-          onClick={logout}
+          onClick={signOut}
           className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--muted)] transition hover:bg-red-500/10 hover:text-red-400"
         >
           <LogOut size={18} /> Sign out

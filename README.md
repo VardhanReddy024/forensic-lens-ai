@@ -61,30 +61,27 @@ Each run produces a transparent **reasoning trace** (thought → tool → output
 └───────────────┬───────────────────────┬────────────────────┘
                 │                        │
      ┌──────────▼─────────┐   ┌──────────▼────────────────────┐
-     │  Forensic Agent     │   │   Drizzle ORM → PostgreSQL    │
-     │  (lib/agent.ts)     │   │   users·cases·evidence·       │
-     │  tools + reasoning  │   │   entities·chat_messages      │
+     │  Forensic Agent     │   │   localStorage demo data      │
+     │  (lib/agent.ts)     │   │   cases·evidence·reports·     │
+     │  tools + reasoning  │   │   settings·activity·chat      │
      │  + Gemini 2.5 Flash │   └───────────────────────────────┘
      │  (auto when key set)│
      └─────────────────────┘
 ```
 
-> **Note on stack:** The original brief specified React/Vite + Python/FastAPI + MongoDB + Firebase.
-> This implementation delivers the identical product and feature set on the platform's
-> **Next.js (App Router) + PostgreSQL/Drizzle** runtime — API routes replace FastAPI, Postgres replaces
-> MongoDB, and secure cookie sessions replace Firebase Auth. **Gemini 2.5 Flash** is integrated and used
-> automatically when `GEMINI_API_KEY` is present; otherwise a fully-featured deterministic forensic
-> reasoning engine powers the agent.
+> **Note on stack:** This competition demo runs on **Next.js (App Router) + localStorage**.
+> Minimal API routes are kept only for Gemini key protection. **Gemini 2.5 Flash** is integrated
+> when `GEMINI_API_KEY` is present; otherwise a deterministic forensic reasoning engine powers the agent.
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS v4, Framer Motion, React Flow, Recharts, Lucide Icons
-- **Backend:** Next.js Route Handlers (API layer)
-- **Database:** PostgreSQL via Drizzle ORM
+- **Backend:** Minimal Next.js Route Handlers for Gemini key protection
+- **Storage:** Browser localStorage
 - **AI:** Gemini 2.5 Flash (Google Generative Language API) + custom agentic reasoning engine
-- **Auth:** scrypt password hashing + HMAC-signed HTTP-only session cookies
+- **Auth:** Demo localStorage login (`admin` / `forensic123`)
 
 ---
 
@@ -102,8 +99,7 @@ src/
 ├── components/
 │   ├── Landing.tsx  AppShell.tsx  ui.tsx
 │   └── case/                    # OverviewTab, UploadTab, InvestigationTab, GraphTab, TimelineTab, ReportTab, ChatTab
-├── db/                          # Drizzle schema + client
-└── lib/                         # agent.ts, extract.ts, gemini.ts, chat.ts, auth.ts, api.ts
+└── lib/                         # agent.ts, extract.ts, gemini.ts, chat.ts, storage.ts, api.ts
 ```
 
 ---
@@ -112,22 +108,19 @@ src/
 
 ```bash
 npm install
-# configure .env
-#   DATABASE_URL=postgresql://...
+# optional: configure .env.local
 #   GEMINI_API_KEY=...        # optional — enables live Gemini 2.5 Flash
-#   SESSION_SECRET=...        # optional — signs session cookies
-npx drizzle-kit push          # create tables
 npm run dev
 ```
 
-Open http://localhost:3000 and click **Try a demo account** to explore instantly.
+Open http://localhost:3000 and sign in with username `admin` and password `forensic123`.
 
 ---
 
 ## 📦 Deployment
 
-- **App:** Deploy on Vercel (or any Node host). Set `DATABASE_URL`, `GEMINI_API_KEY`, `SESSION_SECRET`.
-- **Database:** Any managed PostgreSQL (Neon, Supabase, RDS). Run `drizzle-kit push` against production.
+- **App:** Deploy on Vercel (or any Node host). Set `GEMINI_API_KEY` only if live Gemini enrichment is required.
+- **Storage:** Demo data is stored in browser `localStorage`; no database is required.
 
 ---
 

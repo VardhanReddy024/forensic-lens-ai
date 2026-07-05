@@ -4,8 +4,8 @@ import { motion } from "framer-motion";
 import { Send, Bot, User, Sparkles } from "lucide-react";
 import { Card, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
-
-interface Msg { id: number; role: string; content: string }
+import { answerCaseQuestion, getChat, replaceChatMessage, saveChatMessage } from "@/lib/storage";
+import type { CaseData, ChatMessage } from "@/lib/types";
 
 const SUGGESTIONS = [
   "Summarize this case.",
@@ -16,29 +16,45 @@ const SUGGESTIONS = [
   "Recommend next steps.",
 ];
 
-export default function ChatTab({ caseId, hasReport }: { caseId: number; hasReport: boolean }) {
-  const [messages, setMessages] = useState<Msg[]>([]);
+export default function ChatTab({ caseData }: { caseData: CaseData }) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api<{ messages: Msg[] }>(`/api/cases/${caseId}/chat`).then((d) => setMessages(d.messages)).catch(() => {});
-  }, [caseId]);
+    const timer = window.setTimeout(() => setMessages(getChat(caseData.id)), 0);
+    return () => window.clearTimeout(timer);
+  }, [caseData.id]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, sending]);
 
   async function send(text: string) {
     if (!text.trim() || sending) return;
     setInput("");
-    const optimistic: Msg = { id: Date.now(), role: "user", content: text };
-    setMessages((m) => [...m, optimistic]);
+    const userMessage = saveChatMessage(caseData.id, "user", text);
+    setMessages((m) => [...m, userMessage]);
     setSending(true);
     try {
-      const d = await api<{ reply: Msg }>(`/api/cases/${caseId}/chat`, { method: "POST", body: JSON.stringify({ message: text }) });
-      setMessages((m) => [...m, d.reply]);
+      const localReply = answerCaseQuestion(caseData.id, text);
+      setMessages((m) => [...m, localReply]);
+      const ai = await api<{ answer: string | null }>("/api/ai/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          question: text,
+          caseName: caseData.name,
+          description: caseData.description,
+          officerName: caseData.officerName,
+          report: caseData.report,
+        }),
+      }).catch(() => ({ answer: null }));
+      if (ai.answer) {
+        const updated = replaceChatMessage(localReply.id, ai.answer);
+        if (updated) setMessages((m) => m.map((message) => (message.id === updated.id ? updated : message)));
+      }
     } catch {
-      setMessages((m) => [...m, { id: Date.now() + 1, role: "assistant", content: "Sorry, I couldn't process that. Please try again." }]);
+      const fallback = saveChatMessage(caseData.id, "assistant", "Sorry, I couldn't process that. Please try again.");
+      setMessages((m) => [...m, fallback]);
     } finally {
       setSending(false);
     }
@@ -50,7 +66,7 @@ export default function ChatTab({ caseId, hasReport }: { caseId: number; hasRepo
         <div className="flex h-10 w-10 items-center justify-center rounded-xl btn-primary"><Bot size={20} /></div>
         <div>
           <h3 className="font-semibold text-white">Ask the Investigation Agent</h3>
-          <p className="text-xs text-[var(--muted)]">{hasReport ? "Grounded in this case's analysis" : "Run the investigation for grounded answers"}</p>
+          <p className="text-xs text-[var(--muted)]">{caseData.report ? "Grounded in this case's analysis" : "Run the investigation for grounded answers"}</p>
         </div>
       </div>
 

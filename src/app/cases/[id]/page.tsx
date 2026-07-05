@@ -9,9 +9,9 @@ import {
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { Badge, Spinner } from "@/components/ui";
-import { api, riskColor, riskLabel } from "@/lib/api";
-import type { Evidence } from "@/db/schema";
-import type { InvestigationReport } from "@/lib/agent";
+import { riskColor, riskLabel } from "@/lib/api";
+import { deleteCase as removeCase, getCase, getEvidence } from "@/lib/storage";
+import type { CaseData, Evidence } from "@/lib/types";
 import OverviewTab from "@/components/case/OverviewTab";
 import UploadTab from "@/components/case/UploadTab";
 import InvestigationTab from "@/components/case/InvestigationTab";
@@ -19,19 +19,6 @@ import GraphTab from "@/components/case/GraphTab";
 import TimelineTab from "@/components/case/TimelineTab";
 import ReportTab from "@/components/case/ReportTab";
 import ChatTab from "@/components/case/ChatTab";
-
-export interface CaseData {
-  id: number;
-  name: string;
-  description: string;
-  officerName: string;
-  priority: string;
-  status: string;
-  riskScore: number;
-  confidence: number;
-  report: InvestigationReport | null;
-  createdAt: string;
-}
 
 const TABS = [
   { key: "overview", label: "Overview", icon: LayoutList },
@@ -52,23 +39,26 @@ export default function CaseDetailPage({ params }: { params: Promise<{ id: strin
   const [tab, setTab] = useState("overview");
   const [notFound, setNotFound] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const d = await api<{ case: CaseData; evidence: Evidence[] }>(`/api/cases/${id}`);
-      setData(d.case);
-      setEvidence(d.evidence);
-    } catch {
+  const load = useCallback(() => {
+    const caseData = getCase(Number(id));
+    if (!caseData) {
       setNotFound(true);
-    } finally {
-      setLoading(false);
+    } else {
+      setData(caseData);
+      setEvidence(getEvidence(caseData.id));
+      setNotFound(false);
     }
+    setLoading(false);
   }, [id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(load, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
-  async function deleteCase() {
+  function deleteCase() {
     if (!confirm("Delete this investigation and all its evidence? This cannot be undone.")) return;
-    await api(`/api/cases/${id}`, { method: "DELETE" });
+    removeCase(Number(id));
     router.push("/cases");
   }
 
@@ -121,11 +111,11 @@ export default function CaseDetailPage({ params }: { params: Promise<{ id: strin
       <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
         {tab === "overview" && <OverviewTab data={data} evidence={evidence} goTo={setTab} />}
         {tab === "upload" && <UploadTab caseId={data.id} evidence={evidence} reload={load} />}
-        {tab === "investigation" && <InvestigationTab caseId={data.id} data={data} evidenceCount={evidence.length} reload={load} />}
+        {tab === "investigation" && <InvestigationTab caseId={data.id} data={data} evidence={evidence} reload={load} />}
         {tab === "graph" && <GraphTab report={data.report} />}
         {tab === "timeline" && <TimelineTab report={data.report} />}
         {tab === "report" && <ReportTab data={data} />}
-        {tab === "chat" && <ChatTab caseId={data.id} hasReport={!!data.report} />}
+        {tab === "chat" && <ChatTab caseData={data} />}
       </motion.div>
     </AppShell>
   );

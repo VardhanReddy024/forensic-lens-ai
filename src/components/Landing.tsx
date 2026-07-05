@@ -41,9 +41,9 @@ const TOOLS = [
 const STACK = [
   { icon: Sparkles, label: "Gemini 2.5 Flash" },
   { icon: Cpu, label: "Google ADK / MCP" },
-  { icon: Database, label: "PostgreSQL" },
+  { icon: Database, label: "Local Storage" },
   { icon: Cloud, label: "Next.js" },
-  { icon: Lock, label: "Secure Auth" },
+  { icon: Lock, label: "Demo Login" },
   { icon: Brain, label: "Agentic AI" },
 ];
 

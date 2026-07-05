@@ -3,51 +3,45 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ScanSearch, Mail, Lock, User, ArrowRight, ShieldCheck } from "lucide-react";
-import { api } from "@/lib/api";
+import { ScanSearch, Lock, User, ArrowRight, ShieldCheck } from "lucide-react";
+import { getCurrentUser, login } from "@/lib/storage";
 import { Spinner } from "@/components/ui";
 
 function AuthForm() {
   const router = useRouter();
   const params = useSearchParams();
   const [mode, setMode] = useState<"login" | "register">(params.get("mode") === "register" ? "register" : "login");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    api<{ user: unknown }>("/api/auth/me").then((d) => {
-      if (d.user) router.replace("/dashboard");
-    }).catch(() => {});
+    if (getCurrentUser()) router.replace("/dashboard");
   }, [router]);
 
-  async function submit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
-    try {
-      const url = mode === "login" ? "/api/auth/login" : "/api/auth/register";
-      await api(url, { method: "POST", body: JSON.stringify({ name, email, password }) });
-      router.replace("/dashboard");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
-      setLoading(false);
-    }
+    window.setTimeout(() => {
+      if (login(username, password)) {
+        router.replace("/dashboard");
+      } else {
+        setError("Use username admin and password forensic123.");
+        setLoading(false);
+      }
+    }, 250);
   }
 
-  async function demo() {
+  function demo() {
     setError("");
     setLoading(true);
-    const creds = { name: "Demo Investigator", email: `demo${Date.now()}@forensiclens.ai`, password: "demo123456" };
-    try {
-      await api("/api/auth/register", { method: "POST", body: JSON.stringify(creds) });
+    window.setTimeout(() => {
+      if (login("admin", "forensic123")) {
       router.replace("/dashboard");
-    } catch {
-      setError("Could not start demo. Try again.");
-      setLoading(false);
-    }
+      }
+    }, 250);
   }
 
   return (
@@ -69,37 +63,34 @@ function AuthForm() {
         </Link>
 
         <h1 className="text-2xl font-bold text-white">
-          {mode === "login" ? "Welcome back" : "Create your account"}
+          Welcome back
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          {mode === "login" ? "Sign in to access your investigations." : "Start investigating in seconds."}
+          Sign in to access your investigations.
         </p>
 
         <form onSubmit={submit} className="mt-6 space-y-4">
-          {mode === "register" && (
-            <Field icon={<User size={16} />} placeholder="Full name" value={name} onChange={setName} />
-          )}
-          <Field icon={<Mail size={16} />} placeholder="Email address" type="email" value={email} onChange={setEmail} />
-          <Field icon={<Lock size={16} />} placeholder="Password (6+ chars)" type="password" value={password} onChange={setPassword} />
+          <Field icon={<User size={16} />} placeholder="Username" value={username} onChange={setUsername} />
+          <Field icon={<Lock size={16} />} placeholder="Password" type="password" value={password} onChange={setPassword} />
 
           {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
 
           <button type="submit" disabled={loading} className="btn-primary flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm">
-            {loading ? <Spinner /> : <>{mode === "login" ? "Sign in" : "Create account"} <ArrowRight size={16} /></>}
+            {loading ? <Spinner /> : <>Sign in <ArrowRight size={16} /></>}
           </button>
         </form>
 
         <button onClick={demo} disabled={loading} className="glass glass-hover mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-white">
-          <ShieldCheck size={16} className="text-[var(--accent2)]" /> Try a demo account
+          <ShieldCheck size={16} className="text-[var(--accent2)]" /> Use demo credentials
         </button>
 
         <p className="mt-6 text-center text-sm text-[var(--muted)]">
-          {mode === "login" ? "New here?" : "Already have an account?"}{" "}
+          Competition demo access{" "}
           <button
-            onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}
+            onClick={() => { setMode(mode === "login" ? "register" : "login"); setUsername("admin"); setPassword("forensic123"); setError(""); }}
             className="font-semibold text-[var(--accent)] hover:underline"
           >
-            {mode === "login" ? "Create an account" : "Sign in"}
+            admin / forensic123
           </button>
         </p>
       </motion.div>

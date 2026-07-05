@@ -2,31 +2,44 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Brain, Play, Cpu, CheckCircle2, ShieldAlert, ListChecks, Sparkles, GitCommitHorizontal } from "lucide-react";
-import type { CaseData } from "@/app/cases/[id]/page";
+import type { CaseData, Evidence } from "@/lib/types";
 import type { AgentStep } from "@/lib/agent";
 import { Card, Spinner } from "@/components/ui";
+import { runCaseInvestigation, updateCaseSummary } from "@/lib/storage";
 import { api } from "@/lib/api";
 
 const SEV_COLOR: Record<string, string> = { Low: "#22c55e", Medium: "#eab308", High: "#f97316", Critical: "#ef4444" };
 
-export default function InvestigationTab({ caseId, data, evidenceCount, reload }: { caseId: number; data: CaseData; evidenceCount: number; reload: () => void }) {
+export default function InvestigationTab({ caseId, data, evidence, reload }: { caseId: number; data: CaseData; evidence: Evidence[]; reload: () => void }) {
   const [running, setRunning] = useState(false);
   const [visibleSteps, setVisibleSteps] = useState<AgentStep[]>([]);
   const [error, setError] = useState("");
   const report = data.report;
 
   async function run() {
-    if (evidenceCount === 0) { setError("Upload evidence before running the investigation."); return; }
+    if (evidence.length === 0) { setError("Upload evidence before running the investigation."); return; }
     setError("");
     setRunning(true);
     setVisibleSteps([]);
     try {
-      const d = await api<{ report: { agentSteps: AgentStep[] } }>(`/api/cases/${caseId}/investigate`, { method: "POST" });
-      const steps = d.report.agentSteps;
+      const updated = runCaseInvestigation(caseId);
+      if (!updated?.report) throw new Error("Investigation failed");
+      const steps = updated.report.agentSteps;
       for (let i = 0; i < steps.length; i++) {
         await new Promise((r) => setTimeout(r, 550));
         setVisibleSteps(steps.slice(0, i + 1));
       }
+      const enriched = await api<{ summary: string | null }>("/api/ai/summary", {
+        method: "POST",
+        body: JSON.stringify({
+          name: updated.name,
+          description: updated.description,
+          findings: updated.report.suspiciousFindings.map((finding) => finding.title),
+          entities: updated.report.entities.map((entity) => `${entity.type}:${entity.value}`),
+          riskScore: updated.report.riskScore,
+        }),
+      }).catch(() => ({ summary: null }));
+      if (enriched.summary) updateCaseSummary(caseId, enriched.summary);
       await new Promise((r) => setTimeout(r, 400));
       reload();
     } catch (err) {

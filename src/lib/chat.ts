@@ -1,5 +1,4 @@
 import { InvestigationReport } from "./agent";
-import { geminiGenerate, hasGemini } from "./gemini";
 
 interface CaseCtx {
   name: string;
@@ -10,17 +9,7 @@ interface CaseCtx {
   report: InvestigationReport | null;
 }
 
-export async function answerQuestion(question: string, ctx: CaseCtx): Promise<string> {
-  const r = ctx.report;
-  if (hasGemini() && r) {
-    const prompt = `You are Forensic Lens AI, an investigation agent. Answer the investigator's question using ONLY the case data below. Be precise, professional and cite evidence.\n\nCASE: ${ctx.name}\nDESCRIPTION: ${ctx.description}\nOFFICER: ${ctx.officerName}\nRISK: ${r.riskScore}/100  CONFIDENCE: ${r.confidence}%\nEXECUTIVE SUMMARY: ${r.executiveSummary}\nSUSPICIOUS FINDINGS: ${r.suspiciousFindings.map((s) => s.title + " - " + s.detail).join("; ")}\nENTITIES: ${r.entities.map((e) => e.type + ":" + e.value).join(", ")}\nRECOMMENDATIONS: ${r.recommendations.join("; ")}\n\nQUESTION: ${question}`;
-    const ai = await geminiGenerate(prompt);
-    if (ai) return ai;
-  }
-  return localAnswer(question, ctx);
-}
-
-function localAnswer(q: string, ctx: CaseCtx): string {
+export function answerQuestion(q: string, ctx: CaseCtx): string {
   const r = ctx.report;
   const ql = q.toLowerCase();
 

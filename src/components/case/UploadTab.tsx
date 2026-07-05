@@ -5,9 +5,10 @@ import {
   UploadCloud, FileText, Image as ImageIcon, FileArchive, Video, File,
   Trash2, Plus, Sparkles, X,
 } from "lucide-react";
-import type { Evidence } from "@/db/schema";
+import type { Evidence } from "@/lib/types";
 import { Card, Spinner, EmptyState } from "@/components/ui";
-import { api, typeFromFile } from "@/lib/api";
+import { typeFromFile } from "@/lib/api";
+import { addEvidence, deleteEvidence } from "@/lib/storage";
 
 const ICONS: Record<string, React.ReactNode> = {
   image: <ImageIcon size={18} />, video: <Video size={18} />, pdf: <FileText size={18} />,
@@ -52,7 +53,7 @@ export default function UploadTab({ caseId, evidence, reload }: { caseId: number
     setProgress(10);
     const timer = setInterval(() => setProgress((p) => Math.min(90, p + 12)), 150);
     try {
-      await api(`/api/cases/${caseId}/evidence`, { method: "POST", body: JSON.stringify({ items }) });
+      addEvidence(caseId, items);
       setProgress(100);
       setPending([]);
       reload();
@@ -63,7 +64,7 @@ export default function UploadTab({ caseId, evidence, reload }: { caseId: number
   }
 
   async function removeEvidence(id: number) {
-    await api(`/api/cases/${caseId}/evidence?evidenceId=${id}`, { method: "DELETE" });
+    deleteEvidence(caseId, id);
     reload();
   }
 
