@@ -9,6 +9,8 @@ multiple sources**, correlates findings, reconstructs a timeline, and produces i
 
 > This is **not a chatbot** — it is an autonomous investigation agent that *plans, selects tools,
 > analyzes, correlates, explains, and recommends*.
+>
+> LIVE DEMO -- https://forensic-lens-ai-black.vercel.app/
 
 ---
 
